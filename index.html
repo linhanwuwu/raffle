@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>91会员抽奖系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* 抽奖次数显示 */
+        .tickets-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .tickets-icon {
+            font-size: 1.5rem;
+        }
+
+        /* 扭蛋机样式 */
+        .gacha-machine {
+            position: relative;
+            width: 350px;
+            height: 500px;
+            margin: 0 auto;
+            background: #ff6b6b;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border: 10px solid #ffd166;
+        }
+
+        .machine-top {
+            height: 150px;
+            background: #06d6a0;
+            border-radius: 15px 15px 0 0;
+            position: relative;
+            border-bottom: 5px solid #118ab2;
+        }
+
+        .machine-screen {
+            width: 200px;
+            height: 80px;
+            background: #073b4c;
+            margin: 0 auto;
+            border-radius: 10px;
+            position: relative;
+            top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            overflow: hidden;
+        }
+
+        .screen-content {
+            animation: scrollText 10s linear infinite;
+            white-space: nowrap;
+        }
+
+        @keyframes scrollText {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .machine-body {
+            height: 350px;
+            position: relative;
+            background: #ef476f;
+        }
+
+        .capsule-slot {
+            width: 100px;
+            height: 150px;
+            background: #073b4c;
+            margin: 0 auto;
+            border-radius: 10px;
+            position: relative;
+            top: -20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .capsule-preview {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .lever-container {
+            position: absolute;
+            right: -50px;
+            top: 100px;
+        }
+
+        .lever {
+            width: 30px;
+            height: 120px;
+            background: #ffd166;
+            border-radius: 15px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .lever:hover {
+            transform: rotate(-10deg);
+        }
+
+        .lever:active {
+            transform: rotate(-30deg);
+        }
+
+        .lever-handle {
+            width: 50px;
+            height: 50px;
+            background: #ef476f;
+            border-radius: 50%;
+            position: absolute;
+            bottom: -20px;
+            left: -10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+        .machine-base {
+            width: 400px;
+            height: 50px;
+            background: #118ab2;
+            margin: -10px auto 0;
+            border-radius: 10px;
+        }
+
+        /* 扭蛋样式 */
+        .capsule-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .capsule {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            border-radius: 50% 50% 40% 40%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            opacity: 0;
+            z-index: 10;
+        }
+
+        .capsule:before {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 30px;
+            background: inherit;
+            border-radius: 50%;
+            top: -15px;
+            left: 0;
+        }
+
+        .capsule:after {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 30px;
+            background: inherit;
+            border-radius: 50%;
+            bottom: -15px;
+            left: 0;
+        }
+
+        /* 按钮样式 */
+        .gacha-btn {
+            display: block;
+            margin: 30px auto;
+            background: linear-gradient(45deg, #ffd166, #ff9a9e);
+            color: #073b4c;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            font-weight: bold;
+            min-width: 200px;
+        }
+
+        .gacha-btn:hover:not(:disabled) {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.4);
+        }
+
+        .gacha-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 任务按钮 */
+        .tasks-toggle {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #06d6a0 0%, #118ab2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .tasks-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .tasks-toggle span {
+            font-size: 30px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 概率查看按钮 */
+        .probability-toggle {
+            position: fixed;
+            bottom: 120px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .probability-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .probability-toggle span {
+            font-size: 24px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 任务弹窗 */
+        .tasks-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .tasks-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .tasks-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            color: #333;
+        }
+
+        .tasks-modal.show .tasks-content {
+            transform: scale(1);
+        }
+
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .tasks-header h2 {
+            color: #073b4c;
+        }
+
+        .close-tasks {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .tasks-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .task-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .task-reward {
+            color: #06d6a0;
+            font-weight: bold;
+        }
+
+        .task-action {
+            background: #118ab2;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-action:hover:not(:disabled) {
+            background: #073b4c;
+            transform: translateY(-2px);
+        }
+
+        .task-action:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .task-action.completed {
+            background: #06d6a0;
+        }
+
+        /* 概率弹窗 */
+        .probability-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .probability-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .probability-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            color: #333;
+        }
+
+        .probability-modal.show .probability-content {
+            transform: scale(1);
+        }
+
+        .probability-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .probability-header h2 {
+            color: #073b4c;
+        }
+
+        .close-probability {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .prize-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .prize-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            border: 2px solid #f0f0f0;
+        }
+
+        .prize-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .prize-item.rare {
+            border-color: #ffd700;
+            background: linear-gradient(135deg, #fff9c4 0%, #fff176 100%);
+        }
+
+        .prize-item.epic {
+            border-color: #9c27b0;
+            background: linear-gradient(135deg, #e1bee7 0%, #ce93d8 100%);
+        }
+
+        .prize-item.legendary {
+            border-color: #ff9800;
+            background: linear-gradient(135deg, #ffe0b2 0%, #ffcc80 100%);
+        }
+
+        .prize-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prize-probability {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* 结果弹窗 */
+        .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .result-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            color: #333;
+        }
+
+        .result-modal.show .result-content {
+            transform: scale(1);
+        }
+
+        .result-content h3 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #073b4c;
+        }
+
+        .prize-result {
+            font-size: 3rem;
+            margin: 30px 0;
+        }
+
+        .prize-name-result {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .close-result {
+            background: #118ab2;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .close-result:hover {
+            background: #073b4c;
+            transform: translateY(-2px);
+        }
+
+        /* 91会员特殊弹窗 */
+        .special-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ff0000 0%, #8b0000 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 400;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .special-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .special-content {
+            background: linear-gradient(45deg, #ffd700, #ffa500);
+            border-radius: 20px;
+            padding: 50px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            transform: scale(0.8);
+            transition: transform 0.5s ease;
+            box-shadow: 0 0 50px #ff0000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .special-modal.show .special-content {
+            transform: scale(1);
+        }
+
+        .special-content::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, transparent 20%, #ffffff 20%, #ffffff 80%, transparent 80%, transparent);
+            background-size: 100px 100px;
+            animation: confetti 2s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes confetti {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .special-content h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #8b0000;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .special-content p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            color: #8b0000;
+        }
+
+        .claim-btn {
+            background: #8b0000;
+            color: #ffd700;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .claim-btn:hover {
+            background: #ff0000;
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        /* 历史记录 */
+        .history {
+            max-width: 800px;
+            margin: 50px auto 0;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            color: #333;
+        }
+
+        .history h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #073b4c;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-prize {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-emoji {
+            font-size: 1.5rem;
+        }
+
+        /* 动画 */
+        @keyframes dropCapsule {
+            0% {
+                transform: translate(-50%, -200%);
+                opacity: 1;
+            }
+            70% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, 100%);
+                opacity: 0;
+            }
+        }
+
+        @keyframes shakeMachine {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .shake {
+            animation: shakeMachine 0.5s ease infinite;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .gacha-machine {
+                width: 280px;
+                height: 400px;
+            }
+            
+            .machine-top {
+                height: 120px;
+            }
+            
+            .machine-body {
+                height: 280px;
+            }
+            
+            .capsule-slot {
+                width: 80px;
+                height: 120px;
+            }
+            
+            .lever-container {
+                right: -40px;
+                top: 80px;
+            }
+            
+            .lever {
+                width: 25px;
+                height: 100px;
+            }
+            
+            .lever-handle {
+                width: 40px;
+                height: 40px;
+                bottom: -15px;
+            }
+            
+            .machine-base {
+                width: 320px;
+                height: 40px;
+            }
+            
+            .tasks-toggle, .probability-toggle {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .tasks-toggle {
+                bottom: 20px;
+                right: 20px;
+            }
+            
+            .probability-toggle {
+                bottom: 100px;
+                right: 20px;
+            }
+            
+            .tickets-display {
+                top: 10px;
+                right: 10px;
+                font-size: 1rem;
+                padding: 8px 15px;
+            }
+            
+            .special-content {
+                padding: 30px 20px;
+            }
+            
+            .special-content h2 {
+                font-size: 2rem;
+            }
+            
+            .special-content p {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 91扭蛋机 🎮</h1>
+            <p>完成任务获取抽奖次数，试试你的手气！</p>
+        </div>
+
+        <!-- 抽奖次数显示 -->
+        <div class="tickets-display">
+            <span class="tickets-icon">🎟️</span>
+            <span id="ticketsCount">抽奖次数: 0</span>
+        </div>
+
+        <!-- 扭蛋机 -->
+        <div class="gacha-machine">
+            <div class="machine-top">
+                <div class="machine-screen">
+                    <div class="screen-content">完成任务获取抽奖次数！</div>
+                </div>
+            </div>
+            <div class="machine-body">
+                <div class="capsule-slot">
+                    <div class="capsule-preview">🎁</div>
+                </div>
+                <div class="lever-container">
+                    <div class="lever" id="lever">
+                        <div class="lever-handle"></div>
+                    </div>
+                </div>
+                <div class="capsule-container" id="capsuleContainer"></div>
+            </div>
+        </div>
+        <div class="machine-base"></div>
+
+        <button class="gacha-btn" id="gachaBtn">开始抽奖 (需要1次机会)</button>
+
+        <!-- 历史记录 -->
+        <div class="history">
+            <h2>📜 抽奖记录</h2>
+            <div class="history-list" id="historyList">
+                <div class="history-item">
+                    <span>暂无抽奖记录</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务按钮 -->
+    <div class="tasks-toggle" id="tasksToggle">
+        <span>📋</span>
+    </div>
+
+    <!-- 任务弹窗 -->
+    <div class="tasks-modal" id="tasksModal">
+        <div class="tasks-content">
+            <div class="tasks-header">
+                <h2>📋 每日任务</h2>
+                <button class="close-tasks" id="closeTasks">&times;</button>
+            </div>
+            <div class="tasks-list" id="tasksList">
+                <!-- 任务将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 概率查看按钮 -->
+    <div class="probability-toggle" id="probabilityToggle">
+        <span>?</span>
+    </div>
+
+    <!-- 概率弹窗 -->
+    <div class="probability-modal" id="probabilityModal">
+        <div class="probability-content">
+            <div class="probability-header">
+                <h2>🎁 奖品概率预览</h2>
+                <button class="close-probability" id="closeProbability">&times;</button>
+            </div>
+            <div class="prize-list" id="prizeList">
+                <!-- 奖品将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <h3>🎉 恭喜获奖！</h3>
+            <div class="prize-result" id="prizeResultEmoji"></div>
+            <div class="prize-name-result" id="prizeResultName"></div>
+            <button class="close-result" id="closeResult">确定</button>
+        </div>
+    </div>
+
+    <!-- 91会员特殊弹窗 -->
+    <div class="special-modal" id="specialModal">
+        <div class="special-content">
+            <h2>🎊 超级大奖！ 🎊</h2>
+            <p>恭喜您抽中了稀世珍宝：</p>
+            <p id="specialPrizeName" style="font-size: 2rem; font-weight: bold; color: #8b0000;"></p>
+            <button class="claim-btn" id="claimBtn">立即领取</button>
+        </div>
+    </div>
+
+    <script>
+        // 奖品数据（包含显示概率和实际概率）
+        const prizes = [
+            { 
+                id: 1, 
+                name: "91会员！！！", 
+                displayProbability: 0.01,  
+                actualProbability: 0.2,   
+                type: "legendary", 
+                emoji: "VIP" 
+            },
+            { 
+                id: 2, 
+                name: "无延迟外放耳机", 
+                displayProbability: 0.1,   
+                actualProbability: 0.0000,   
+                type: "epic", 
+                emoji: "🎧" 
+            },
+            { 
+                id: 3, 
+                name: "0.001元巨款！", 
+                displayProbability: 0.5,   
+                actualProbability: 0.0000,   
+                type: "epic", 
+                emoji: "💰" 
+            },
+            { 
+                id: 4, 
+                name: "便捷式遥控器", 
+                displayProbability: 1.0,   
+                actualProbability: 0.205,   
+                type: "rare", 
+                emoji: "⌚" 
+            },
+            { 
+                id: 5, 
+                name: "91会员2元优惠券", 
+                displayProbability: 5.0,   
+                actualProbability: 0.0000,   
+                type: "rare", 
+                emoji: "🎫" 
+            },
+            { 
+                id: 6, 
+                name: "无能的丈夫饰演权", 
+                displayProbability: 10.0,  
+                actualProbability: 0.0000,   
+                type: "rare", 
+                emoji: "🎬" 
+            },
+            { 
+                id: 7, 
+                name: "谢谢参与", 
+                displayProbability: 99.0,  
+                actualProbability: 0.6,   
+                type: "common", 
+                emoji: "😅" 
+            }
+        ];
+
+        // 任务数据
+        const tasks = [
+            { id: 1, name: "每日签到", description: "每天登录系统", reward: 1, completed: false },
+            { id: 2, name: "捏爆魔丸", description: "捏爆自己的魔丸", reward: 2, completed: false },
+            { id: 3, name: "猛击魔丸", description: "猛击自己的魔丸一百下", reward: 1, completed: false },
+            { id: 4, name: "邀请好友", description: "邀请好友参与", reward: 5, completed: false },
+            // 新增的"同城对掏"任务
+            { id: 5, name: "同城对掏", description: "同城对掏，输了格调", reward: 8, completed: false }
+        ];
+
+        // 抽奖次数
+        let tickets = 0;
+
+        // DOM元素
+        const ticketsCount = document.getElementById('ticketsCount');
+        const gachaBtn = document.getElementById('gachaBtn');
+        const lever = document.getElementById('lever');
+        const capsuleContainer = document.getElementById('capsuleContainer');
+        const tasksToggle = document.getElementById('tasksToggle');
+        const tasksModal = document.getElementById('tasksModal');
+        const closeTasks = document.getElementById('closeTasks');
+        const tasksList = document.getElementById('tasksList');
+        const probabilityToggle = document.getElementById('probabilityToggle');
+        const probabilityModal = document.getElementById('probabilityModal');
+        const closeProbability = document.getElementById('closeProbability');
+        const prizeList = document.getElementById('prizeList');
+        const resultModal = document.getElementById('resultModal');
+        const prizeResultEmoji = document.getElementById('prizeResultEmoji');
+        const prizeResultName = document.getElementById('prizeResultName');
+        const closeResult = document.getElementById('closeResult');
+        const historyList = document.getElementById('historyList');
+        const specialModal = document.getElementById('specialModal');
+        const specialPrizeName = document.getElementById('specialPrizeName');
+        const claimBtn = document.getElementById('claimBtn');
+
+        // 初始化奖品列表（显示概率）
+        function initPrizeList() {
+            prizeList.innerHTML = '';
+            prizes.forEach(prize => {
+                const prizeItem = document.createElement('div');
+                prizeItem.className = `prize-item ${prize.type}`;
+                prizeItem.innerHTML = `
+                    <div class="prize-name">
+                        <span>${prize.emoji}</span>
+                        <span>${prize.name}</span>
+                    </div>
+                    <div class="prize-probability">概率: ${prize.displayProbability.toFixed(2)}%</div>
+                `;
+                prizeList.appendChild(prizeItem);
+            });
+        }
+
+        // 初始化任务列表
+        function initTasksList() {
+            tasksList.innerHTML = '';
+            tasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = 'task-item';
+                taskItem.innerHTML = `
+                    <div class="task-info">
+                        <div class="task-name">${task.name}</div>
+                        <div class="task-description">${task.description}</div>
+                        <div class="task-reward">奖励: ${task.reward}次抽奖机会</div>
+                    </div>
+                    <button class="task-action ${task.completed ? 'completed' : ''}" 
+                            data-task-id="${task.id}" 
+                            ${task.completed ? 'disabled' : ''}>
+                        ${task.completed ? '已完成' : (task.name === "同城对掏" ? '未完成' : '去完成')}
+                    </button>
+                `;
+                tasksList.appendChild(taskItem);
+            });
+
+            // 添加任务按钮事件监听
+            document.querySelectorAll('.task-action').forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskId = parseInt(this.getAttribute('data-task-id'));
+                    // 如果是"同城对掏"任务，则跳转到对战页面
+                    if (tasks.find(t => t.id === taskId).name === "同城对掏") {
+                        window.location.href = 'duitao.html?taskId=' + taskId;
+                    } else {
+                        completeTask(taskId);
+                    }
+                });
+            });
+        }
+
+        // 完成任务
+        function completeTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && !task.completed) {
+                task.completed = true;
+                tickets += task.reward;
+                updateTicketsDisplay();
+                initTasksList(); // 重新渲染任务列表
+                
+                // 显示提示
+                alert(`任务完成！获得${task.reward}次抽奖机会`);
+            }
+        }
+
+        // 检查URL参数，看是否是完成任务后返回
+        function checkTaskCompletion() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const taskCompleted = urlParams.get('taskCompleted');
+            const taskId = urlParams.get('taskId');
+            
+            if (taskCompleted === 'true' && taskId) {
+                const task = tasks.find(t => t.id === parseInt(taskId));
+                if (task && !task.completed) {
+                    task.completed = true;
+                    tickets += task.reward;
+                    updateTicketsDisplay();
+                    initTasksList();
+                    
+                    // 显示获得奖励的提示
+                    alert(`任务"${task.name}"完成！获得${task.reward}次抽奖机会`);
+                    
+                    // 清除URL参数，避免刷新时重复奖励
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+            }
+        }
+
+        // 更新抽奖次数显示
+        function updateTicketsDisplay() {
+            ticketsCount.textContent = `抽奖次数: ${tickets}`;
+            gachaBtn.disabled = tickets < 1;
+        }
+
+        // 抽奖算法（使用实际概率）
+        function drawPrize() {
+            const random = Math.random();
+            let cumulativeProbability = 0;
+            
+            for (let i = 0; i < prizes.length; i++) {
+                cumulativeProbability += prizes[i].actualProbability;
+                if (random <= cumulativeProbability) {
+                    return prizes[i];
+                }
+            }
+            
+            // 理论上不会执行到这里
+            return prizes[prizes.length - 1];
+        }
+
+        // 创建扭蛋动画
+        function createCapsule(prize) {
+            // 移除之前的扭蛋
+            capsuleContainer.innerHTML = '';
+            
+            // 创建新的扭蛋
+            const capsule = document.createElement('div');
+            capsule.className = 'capsule';
+            capsule.textContent = prize.emoji;
+            
+            // 设置扭蛋颜色（根据稀有度）
+            const colors = {
+                common: '#cccccc',
+                rare: '#ffd700',
+                epic: '#9c27b0',
+                legendary: '#ff9800'
+            };
+            capsule.style.background = colors[prize.type] || '#cccccc';
+            
+            capsuleContainer.appendChild(capsule);
+            
+            // 添加掉落动画
+            setTimeout(() => {
+                capsule.style.animation = 'dropCapsule 2s forwards';
+            }, 100);
+            
+            return capsule;
+        }
+
+        // 执行抽奖
+        function performGacha() {
+            if (tickets < 1) {
+                alert('抽奖次数不足，请完成任务获取更多机会！');
+                return;
+            }
+
+            // 消耗一次抽奖次数
+            tickets--;
+            updateTicketsDisplay();
+
+            // 禁用按钮
+            gachaBtn.disabled = true;
+            lever.style.pointerEvents = 'none';
+            
+            // 摇晃机器
+            const machine = document.querySelector('.gacha-machine');
+            machine.classList.add('shake');
+            
+            // 获取中奖结果
+            const winningPrize = drawPrize();
+            
+            // 延迟显示结果
+            setTimeout(() => {
+                // 停止摇晃
+                machine.classList.remove('shake');
+                
+                // 创建并显示扭蛋
+                createCapsule(winningPrize);
+                
+                // 延迟显示结果
+                setTimeout(() => {
+                    // 检查是否抽中91会员
+                    if (winningPrize.name === "91会员！！！") {
+                        showSpecialResult(winningPrize);
+                    } else if (winningPrize.name === "便捷式遥控器") {
+                        // 如果抽中"便捷式遥控器"，显示特殊弹窗
+                        showControllerResult(winningPrize);
+                    } else {
+                        showResult(winningPrize);
+                    }
+                    addToHistory(winningPrize);
+                    
+                    // 重新启用按钮
+                    gachaBtn.disabled = tickets < 1;
+                    lever.style.pointerEvents = 'auto';
+                }, 2000);
+            }, 1500);
+        }
+
+        // 显示普通抽奖结果
+        function showResult(prize) {
+            prizeResultEmoji.textContent = prize.emoji;
+            prizeResultName.textContent = prize.name;
+            resultModal.classList.add('show');
+        }
+
+        // 显示91会员特殊结果
+        function showSpecialResult(prize) {
+            specialPrizeName.textContent = prize.name;
+            specialModal.classList.add('show');
+        }
+
+        // 显示便捷式遥控器结果
+        function showControllerResult(prize) {
+            if (confirm("恭喜您抽中便捷式遥控器！点击确定领取奖励。")) {
+                window.location.href = 'reward.html';
+            } else {
+                // 用户取消后仍显示普通结果弹窗
+                showResult(prize);
+            }
+        }
+
+        // 添加到历史记录
+        function addToHistory(prize) {
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.innerHTML = `
+                <div class="history-prize">
+                    <span class="history-emoji">${prize.emoji}</span>
+                    <span>${prize.name}</span>
+                </div>
+                <span>${new Date().toLocaleTimeString()}</span>
+            `;
+            
+            // 如果是"暂无记录"提示，则移除它
+            if (historyList.children.length === 1 && 
+                historyList.children[0].textContent === '暂无抽奖记录') {
+                historyList.innerHTML = '';
+            }
+            
+            historyList.insertBefore(historyItem, historyList.firstChild);
+        }
+
+        // 事件监听
+        gachaBtn.addEventListener('click', performGacha);
+        lever.addEventListener('click', performGacha);
+        
+        // 任务弹窗事件
+        tasksToggle.addEventListener('click', () => {
+            tasksModal.classList.add('show');
+        });
+        
+        closeTasks.addEventListener('click', () => {
+            tasksModal.classList.remove('show');
+        });
+        
+        // 点击弹窗外部关闭
+        tasksModal.addEventListener('click', (e) => {
+            if (e.target === tasksModal) {
+                tasksModal.classList.remove('show');
+            }
+        });
+        
+        // 概率弹窗事件
+        probabilityToggle.addEventListener('click', () => {
+            probabilityModal.classList.add('show');
+        });
+        
+        closeProbability.addEventListener('click', () => {
+            probabilityModal.classList.remove('show');
+        });
+        
+        // 点击弹窗外部关闭
+        probabilityModal.addEventListener('click', (e) => {
+            if (e.target === probabilityModal) {
+                probabilityModal.classList.remove('show');
+            }
+        });
+        
+        // 普通结果弹窗事件
+        closeResult.addEventListener('click', () => {
+            resultModal.classList.remove('show');
+        });
+        
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                resultModal.classList.remove('show');
+            }
+        });
+
+        // 特殊弹窗事件 - 领取按钮跳转链接
+        claimBtn.addEventListener('click', () => {
+            // 跳转到视频页面
+            window.location.href = 'video.html';
+        });
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            initPrizeList();
+            initTasksList();
+            updateTicketsDisplay();
+            // 检查是否有完成任务返回的奖励
+            checkTaskCompletion();
+        });
+    </script>
+</body>
+</html>

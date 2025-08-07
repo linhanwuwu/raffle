@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>奖励领取</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Arial', sans-serif;
+    }
+    
+    .image-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #000;
+    }
+    
+    .image-wrapper {
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .reward-image {
+      max-width: 100%;
+      max-height: calc(100vh - 100px); /* 为底部文字和按钮留出空间 */
+      object-fit: contain;
+      display: block;
+    }
+    
+    .message {
+      position: absolute;
+      bottom: 50px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: white;
+      font-size: 24px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+      padding: 10px;
+      z-index: 10;
+    }
+    
+    .change-button {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-size: 16px;
+      backdrop-filter: blur(5px);
+      transition: background 0.3s;
+      z-index: 10;
+    }
+    
+    .change-button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="image-container" id="image-container">
+    <div class="image-wrapper">
+      <img id="reward-image" class="reward-image" src="" alt="奖励图片">
+    </div>
+    <div class="message">那你就好好享受去吧</div>
+    <button class="change-button" onclick="changeImage()">换一个</button>
+  </div>
+
+  <script>
+    // 图片列表（您可以替换为自己的图片）
+    const images = [
+      {
+        url: 'https://tc-new.z.wiki/autoupload/f/eO-ytzl0DMyGgqKSFxi4cGSLEelruNP4lGiFb2uVJGyyl5f0KlZfm6UsKj-HyTuv/20250807/CZ1H/1920X1440/cbf4ad9feb4161fa323c39c03c925d63.jpg',
+        width: 1920,
+        height: 1440
+      },
+      {
+        url: 'https://tc.z.wiki/autoupload/f/eO-ytzl0DMyGgqKSFxi4cGSLEelruNP4lGiFb2uVJGyyl5f0KlZfm6UsKj-HyTuv/20250807/aRw2/900X1200/133520909_p0_master1200.jpg',
+        width: 900,
+        height: 1200
+      },
+      {
+        url: 'https://picsum.photos/1920/1440?random=2',
+        width: 1920,
+        height: 1440
+      },
+      {
+        url: 'https://picsum.photos/900/1200?random=2',
+        width: 900,
+        height: 1200
+      },
+      {
+        url: 'https://picsum.photos/1920/1440?random=3',
+        width: 1920,
+        height: 1440
+      }
+    ];
+    
+    let currentImageIndex = 0;
+    
+    // 初始化第一张图片
+    const rewardImage = document.getElementById('reward-image');
+    rewardImage.src = images[currentImageIndex].url;
+    
+    // 切换图片
+    function changeImage() {
+      currentImageIndex = (currentImageIndex + 1) % images.length;
+      rewardImage.src = images[currentImageIndex].url;
+      
+      // 可选：根据图片比例调整显示方式
+      adjustImageDisplay();
+    }
+    
+    // 根据图片比例调整显示方式
+    function adjustImageDisplay() {
+      const imageInfo = images[currentImageIndex];
+      const imageContainer = document.getElementById('image-container');
+      
+      // 移除之前可能添加的类
+      imageContainer.classList.remove('landscape', 'portrait');
+      
+      // 根据图片宽高比添加相应类
+      if (imageInfo.width > imageInfo.height) {
+        imageContainer.classList.add('landscape');
+      } else {
+        imageContainer.classList.add('portrait');
+      }
+    }
+    
+    // 点击页面任意位置也可以切换图片
+    document.getElementById('image-container').addEventListener('click', function(e) {
+      // 避免点击按钮时也触发切换
+      if (e.target !== document.querySelector('.change-button')) {
+        changeImage();
+      }
+    });
+    
+    // 初始化显示
+    adjustImageDisplay();
+  </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>同城对掏</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      margin: 0;
+      padding: 0;
+      color: white;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .battlefield {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 30px 0;
+      height: 200px;
+    }
+    
+    .player, .opponent {
+      text-align: center;
+      width: 45%;
+    }
+    
+    .avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      margin: 0 auto;
+      background-color: #333;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+    }
+    
+    .hp-bar {
+      width: 100%;
+      height: 20px;
+      background: #333;
+      border-radius: 10px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(to right, #ff0000, #ff9900);
+      width: 100%;
+      transition: width 0.5s;
+    }
+    
+    .dialog-box {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 20px 0;
+      min-height: 100px;
+      position: relative;
+    }
+    
+    .dialog-text {
+      font-size: 18px;
+      margin-bottom: 15px;
+    }
+    
+    .actions {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #4CAF50;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    
+    button:hover {
+      background: #45a049;
+    }
+    
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+    
+    .action-buttons {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 15px;
+    }
+    
+    .item-button {
+      display: flex;
+      align-items: center;
+      background: #2196F3;
+    }
+    
+    .item-button:hover {
+      background: #0b7dda;
+    }
+    
+    .emoji-icon {
+      font-size: 20px;
+      margin-right: 5px;
+    }
+    
+    .title {
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">同城对掏</h1>
+    
+    <div class="battlefield">
+      <div class="player">
+        <div class="avatar" id="player-avatar"></div>
+        <div>玩家</div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="player-hp"></div>
+        </div>
+      </div>
+      
+      <div class="vs">VS</div>
+      
+      <div class="opponent">
+        <div class="avatar" id="opponent-avatar"></div>
+        <div>对手</div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="opponent-hp"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="dialog-box">
+      <div class="dialog-text" id="dialog-text">Hello，Dream</div>
+    </div>
+    
+    <div class="actions">
+      <button id="next-dialog" onclick="nextDialog()">下一个对话</button>
+    </div>
+    
+    <div class="action-buttons">
+      <button class="item-button" onclick="useItem('potion')" id="potion-btn">
+        <span class="emoji-icon">💪</span>
+        <span>变大变强药水</span>
+      </button>
+      <button class="item-button" onclick="useItem('remote')" id="remote-btn">
+        <span class="emoji-icon">🎮</span>
+        <span>遥控器</span>
+      </button>
+      <button onclick="attack()" id="attack-btn">对掏</button>
+    </div>
+  </div>
+
+  <script>
+    // 对话列表
+    const dialogs = [
+      "Hello，Dream",
+      "Hello，piggod，Let's go!"
+    ];
+    
+    // 道具使用后的对话
+    const itemDialogs = {
+      potion: "你变得更big了！",
+      remote: "我可要控制你了"
+    };
+    
+    let dialogIndex = 0;
+    let itemsUsed = {
+      potion: false,
+      remote: false
+    };
+    
+    let gameState = "DIALOG"; // DIALOG, ITEM_USE, ATTACK, END
+    
+    // 初始化头像
+    // 玩家头像 - 可以通过URL参数传递或者设置默认头像
+    const urlParams = new URLSearchParams(window.location.search);
+    const playerAvatar = urlParams.get('playerAvatar') || 'https://tc-new.z.wiki/autoupload/f/eO-ytzl0DMyGgqKSFxi4cGSLEelruNP4lGiFb2uVJGyyl5f0KlZfm6UsKj-HyTuv/20250807/jXQG/1063X966/Screenshot_20250807_214325.jpg';
+    document.getElementById('player-avatar').style.backgroundImage = `url('${playerAvatar}')`;
+    
+    // 对手头像 - 您已设置的图片
+    const opponentAvatar = urlParams.get('opponentAvatar') || 'https://tc.z.wiki/autoupload/f/eO-ytzl0DMyGgqKSFxi4cGSLEelruNP4lGiFb2uVJGyyl5f0KlZfm6UsKj-HyTuv/20250807/ga7Q/1280X1203/cd2c1fc6e73b052ab65f298ff70bc38e_720.jpg';
+    document.getElementById('opponent-avatar').style.backgroundImage = `url('${opponentAvatar}')`;
+    
+    // 初始化HP
+    document.getElementById('player-hp').style.width = '100%';
+    document.getElementById('opponent-hp').style.width = '100%';
+    
+    // 下一个对话
+    function nextDialog() {
+      if (gameState === "DIALOG") {
+        dialogIndex++;
+        if (dialogIndex < dialogs.length) {
+          document.getElementById('dialog-text').textContent = dialogs[dialogIndex];
+        } else {
+          gameState = "ITEM_USE";
+          document.getElementById('dialog-text').textContent = "请选择使用道具或进行攻击";
+          // 禁用下一个对话按钮，直到使用道具或攻击
+          document.getElementById('next-dialog').disabled = true;
+        }
+      }
+    }
+    
+    // 使用道具
+    function useItem(item) {
+      if (item === 'potion' && !itemsUsed.potion) {
+        itemsUsed.potion = true;
+        document.getElementById('dialog-text').textContent = itemDialogs.potion;
+        document.getElementById('potion-btn').disabled = true;
+        document.getElementById('next-dialog').disabled = false;
+      } else if (item === 'remote' && !itemsUsed.remote) {
+        itemsUsed.remote = true;
+        document.getElementById('dialog-text').textContent = itemDialogs.remote;
+        document.getElementById('remote-btn').disabled = true;
+        document.getElementById('next-dialog').disabled = false;
+      }
+    }
+    
+    // 对掏攻击
+    function attack() {
+      document.getElementById('dialog-text').textContent = "进行对掏攻击！";
+      
+      // 简单的HP减少效果
+      document.getElementById('opponent-hp').style.width = '30%';
+      setTimeout(() => {
+        document.getElementById('player-hp').style.width = '50%';
+      }, 500);
+      
+      // 攻击后立即显示结果
+      setTimeout(() => {
+        checkWinCondition();
+      }, 1000);
+    }
+    
+    // 检查胜利条件
+    function checkWinCondition() {
+      // 获取URL中的任务ID
+      const urlParams = new URLSearchParams(window.location.search);
+      const taskId = urlParams.get('taskId') || 5; // 默认为5（同城对掏任务ID）
+      
+      if (itemsUsed.potion && itemsUsed.remote) {
+        document.getElementById('dialog-text').textContent = "你比他长20cm，你获胜！";
+        setTimeout(() => {
+          alert("你赢得了对掏战斗的胜利！");
+          // 返回主页面并携带任务完成参数
+          window.location.href = 'index.html?taskCompleted=true&taskId=' + taskId;
+        }, 2000);
+      } else {
+        document.getElementById('dialog-text').textContent = "你比他小，自我格调";
+        setTimeout(() => {
+          alert("战斗失败！记得使用所有必需的道具。");
+          // 即使失败也返回主页面（不携带任务完成参数）
+          window.location.href = 'index.html';
+        }, 2000);
+      }
+    }
+  </script>
+</body>
+</html>
